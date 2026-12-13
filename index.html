@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nonna Lucia — Carta</title>
+<meta name="claude:search" content="Carta digital de un restaurante italiano que el cliente abre al escanear el código QR de su mesa. Muestra los platos fuertes uno por uno con foto grande, descripción y precio, permite armar un pedido y avisar al mesero. Diseño oscuro y elegante de trattoria, como un menú QR de restaurante.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* ===== Tokens ===== */
+:root{color-scheme:dark;--bg:#14110e;--bg2:#1d1915;--ink:#f4ede1;--soft:#a99e8d;--gold:#d9a95b;--red:#c0392b;--green:#2f5d46;--line:rgba(244,237,225,.1);--serif:"Playfair Display",Georgia,serif;--sans:Inter,system-ui,-apple-system,sans-serif;--ease:cubic-bezier(.65,0,.35,1)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 var(--sans);-webkit-font-smoothing:antialiased;overflow:hidden}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+h1,h2,h3{font-family:var(--serif);font-weight:500;margin:0;line-height:1.05}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- ===== Bienvenida (al escanear el QR) ===== -->
+<style>
+.intro{position:fixed;inset:0;z-index:30;display:grid;place-items:center;text-align:center;padding:32px;background:radial-gradient(120% 80% at 50% 30%,#2a2119 0%,var(--bg) 70%);transition:opacity .9s var(--ease),visibility 0s .9s}
+.intro.gone{opacity:0;visibility:hidden}
+.crest{width:84px;height:84px;margin:0 auto 22px;border-radius:50%;border:1px solid var(--gold);display:grid;place-items:center;font:italic 500 34px/1 var(--serif);color:var(--gold)}
+.intro h1{font-size:clamp(40px,11vw,64px)}
+.intro .sub{color:var(--soft);margin:10px 0 0;font-size:14px}
+.flag{display:flex;justify-content:center;gap:0;margin:22px auto 0;width:66px;height:3px}
+.flag i{flex:1}.flag i:nth-child(1){background:#2f8f5b}.flag i:nth-child(2){background:#f4ede1}.flag i:nth-child(3){background:#c0392b}
+.table{display:inline-block;margin-top:26px;padding:8px 16px;border:1px solid var(--line);border-radius:999px;font-size:13px;color:var(--soft)}
+.table b{color:var(--ink);font-weight:600}
+.go{display:block;margin:30px auto 0;height:54px;padding:0 34px;border-radius:999px;background:var(--gold);color:#1a140c;font-weight:600;font-size:15px;transition:transform .3s var(--ease)}
+.go:active{transform:scale(.97)}
+</style>
+<section class="intro" id="intro">
+  <div>
+    <div class="crest">NL</div>
+    <h1>Nonna Lucia</h1>
+    <p class="sub">Trattoria italiana · Pasta fresca hecha cada mañana</p>
+    <div class="flag"><i></i><i></i><i></i></div>
+    <span class="table" id="tableTag">Mesa <b>7</b></span>
+    <button class="go" id="go">Ver la carta</button>
+  </div>
+</section>
+
+<!-- ===== Carta: plato por plato ===== -->
+<style>
+.app{position:fixed;inset:0;display:grid;grid-template-rows:auto auto 1fr auto}
+.top{display:flex;align-items:center;gap:12px;padding:calc(10px + env(safe-area-inset-top)) 18px 6px}
+.logo{font:italic 500 22px/1 var(--serif)}
+.logo small{display:block;font:500 10.5px/1.4 var(--sans);font-style:normal;color:var(--soft);letter-spacing:.06em}
+.view{margin-left:auto;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--line)}
+.view svg{width:18px;height:18px}
+.cats{display:flex;gap:8px;overflow-x:auto;padding:8px 18px 10px;scrollbar-width:none}
+.cats::-webkit-scrollbar{display:none}
+.cat{flex:none;height:36px;padding:0 15px;border-radius:999px;border:1px solid var(--line);font-size:13px;color:var(--soft);transition:all .4s var(--ease)}
+.cat[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.slides{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
+.slides::-webkit-scrollbar{display:none}
+.slide{flex:none;width:100%;scroll-snap-align:center;display:grid;grid-template-rows:1fr auto;padding:0 22px;position:relative}
+.stage{position:relative;display:grid;place-items:center;min-height:0}
+.glow{position:absolute;width:78%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,var(--tone,#d9a95b) 0%,transparent 62%);opacity:.22;filter:blur(18px)}
+.plate{position:relative;width:min(84vw,46vh,440px);aspect-ratio:1;display:grid;place-items:center}
+.plate img,.plate svg{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 28px 30px rgba(0,0,0,.55))}
+.slide.on .plate{animation:float 6s ease-in-out infinite}
+@keyframes float{50%{transform:translateY(-8px) rotate(2deg)}}
+.slide .plate{transform:scale(.82);opacity:.4;transition:transform 1s var(--ease),opacity 1s var(--ease)}
+.slide.on .plate{transform:none;opacity:1}
+.badge{position:absolute;top:8%;left:2%;background:var(--red);color:#fff;font-size:11.5px;font-weight:600;padding:6px 11px;border-radius:999px;transform:rotate(-6deg)}
+.info{padding:6px 0 10px;text-align:center}
+.info .kind{font-size:11px;letter-spacing:.18em;color:var(--gold)}
+.info h2{font-size:clamp(30px,8.5vw,44px);margin:8px 0 6px}
+.info h2 em{display:block;font-size:.5em;color:var(--soft);font-style:italic;margin-top:4px}
+.info p{margin:0 auto;color:var(--soft);font-size:14px;max-width:34ch}
+.tags{display:flex;justify-content:center;gap:6px;margin-top:10px;flex-wrap:wrap}
+.tags span{font-size:11px;padding:4px 9px;border-radius:999px;border:1px solid var(--line);color:var(--soft)}
+.slide .info > *{transform:translateY(14px);opacity:0;transition:transform .8s var(--ease),opacity .8s var(--ease)}
+.slide.on .info > *{transform:none;opacity:1}
+.slide.on .info > :nth-child(2){transition-delay:.06s}.slide.on .info > :nth-child(3){transition-delay:.12s}.slide.on .info > :nth-child(4){transition-delay:.18s}
+.bar{display:flex;align-items:center;gap:12px;padding:12px 18px calc(14px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:linear-gradient(transparent,rgba(0,0,0,.25))}
+.price{font:600 26px/1 var(--serif);color:var(--gold);min-width:0}
+.price small{display:block;font:500 11px/1.4 var(--sans);color:var(--soft)}
+.add{margin-left:auto;height:52px;padding:0 22px;border-radius:999px;background:var(--ink);color:var(--bg);font-weight:600;display:flex;align-items:center;gap:8px;transition:transform .3s var(--ease)}
+.add:active{transform:scale(.97)}
+.nav{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);display:none;place-items:center}
+.nav svg{width:16px;height:16px}
+.dots{position:absolute;left:0;right:0;bottom:4px;display:flex;justify-content:center;gap:5px;pointer-events:none}
+.count{font-size:12px;color:var(--soft);text-align:center;padding-bottom:2px}
+@media(min-width:820px){
+  .nav{display:grid}
+  .slide{grid-template-columns:1.1fr 1fr;grid-template-rows:1fr;align-items:center;padding:0 6vw}
+  .info{text-align:left}.info p{margin:0}.tags{justify-content:flex-start}
+  .plate{width:min(40vw,64vh,520px)}
+}
+</style>
+<main class="app" id="app" aria-label="Carta">
+  <header class="top">
+    <div class="logo">Nonna Lucia<small id="tableSmall">MESA 7 · PLATOS FUERTES</small></div>
+    <button class="view" id="viewBtn" aria-label="Ver todos los platos en cuadrícula"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg></button>
+    <button class="view" id="orderBtn" aria-label="Ver mi pedido" style="margin-left:0;position:relative"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3Z"/><path d="M9 8h6M9 12h6"/></svg><span class="oc" id="oc"></span></button>
+  </header>
+  <nav class="cats" id="cats" aria-label="Categorías"></nav>
+  <div class="slides" id="slides" tabindex="0" aria-roledescription="carrusel"></div>
+  <footer class="bar">
+    <button class="nav" id="prev" aria-label="Plato anterior"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M10 3 5 8l5 5"/></svg></button>
+    <div class="price" id="price"></div>
+    <button class="add" id="add"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3v10M3 8h10"/></svg>Lo quiero</button>
+    <button class="nav" id="next" aria-label="Plato siguiente"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m6 3 5 5-5 5"/></svg></button>
+  </footer>
+</main>
+
+<!-- ===== Cuadrícula de todos los platos ===== -->
+<style>
+.oc{position:absolute;top:2px;right:0;min-width:17px;height:17px;border-radius:9px;background:var(--gold);color:#1a140c;font-size:10.5px;font-weight:700;line-height:17px;text-align:center;transform:scale(0);transition:transform .4s var(--ease)}
+.oc.on{transform:scale(1)}
+.sheet{position:fixed;inset:0;z-index:20;background:var(--bg);overflow-y:auto;transform:translateY(100%);transition:transform .7s var(--ease);padding:calc(14px + env(safe-area-inset-top)) 18px 40px}
+.sheet.open{transform:none}
+.sh-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+.sh-head h3{font-size:30px}
+.close{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center}
+.close svg{width:16px;height:16px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 14px}
+@media(min-width:820px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.card{text-align:left}
+.card .pl{aspect-ratio:1;display:grid;place-items:center;background:var(--bg2);border-radius:18px;padding:8%}
+.card .pl img,.card .pl svg{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 12px 14px rgba(0,0,0,.45))}
+.card b{display:block;font:500 17px/1.15 var(--serif);margin-top:10px}
+.card span{color:var(--gold);font-weight:600;font-size:14px}
+.olist{display:grid;gap:4px}
+.orow{display:grid;grid-template-columns:56px 1fr auto;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.orow .pl{width:56px;height:56px}
+.orow .pl img,.orow .pl svg{width:100%;height:100%;object-fit:contain}
+.orow b{font:500 17px/1.15 var(--serif)}
+.orow small{display:block;color:var(--soft);font-size:12.5px}
+.q{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:999px;margin-top:6px}
+.q button{width:32px;height:32px}
+.q span{min-width:18px;text-align:center;font-size:13px}
+.tot{display:flex;justify-content:space-between;font:600 22px/1 var(--serif);margin:22px 0 6px}
+.tot span:last-child{color:var(--gold)}
+.note{color:var(--soft);font-size:12.5px;margin:0 0 18px}
+.call{width:100%;height:56px;border-radius:999px;background:var(--gold);color:#1a140c;font-weight:600;font-size:15px}
+.call:disabled{opacity:.35}
+.empty{color:var(--soft);text-align:center;padding:60px 0}
+.empty b{display:block;font:500 24px/1.2 var(--serif);color:var(--ink);margin-bottom:6px}
+.toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));z-index:40;transform:translate(-50%,20px);opacity:0;background:var(--ink);color:var(--bg);padding:11px 18px;border-radius:999px;font-size:13px;font-weight:500;transition:all .5s var(--ease);pointer-events:none;max-width:calc(100% - 32px);text-align:center}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+</style>
+<section class="sheet" id="gridSheet" aria-label="Todos los platos">
+  <div class="sh-head"><h3>Platos fuertes</h3><button class="close" data-close aria-label="Cerrar"><svg viewBox="0 0 16 16" stroke="currentColor" stroke-width="1.5"><path d="M3 3l10 10M13 3 3 13"/></svg></button></div>
+  <div class="grid" id="grid"></div>
+</section>
+<section class="sheet" id="orderSheet" aria-label="Mi pedido">
+  <div class="sh-head"><h3>Mi pedido</h3><button class="close" data-close aria-label="Cerrar"><svg viewBox="0 0 16 16" stroke="currentColor" stroke-width="1.5"><path d="M3 3l10 10M13 3 3 13"/></svg></button></div>
+  <div id="olist" class="olist"></div>
+  <div id="ofoot"></div>
+</section>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+/* =========================================================
+   FOTOS: se llenan con las imágenes de ChatGPT.
+   Mientras tanto se dibuja un plato provisional.
+   ========================================================= */
+const IMG = {"carbonara": "carbonara.webp", "lasagna": "lasagna.webp", "alfredo": "alfredo.webp", "ravioli": "ravioli.webp", "risotto": "risotto.webp", "mare": "mare.webp", "pizza": "pizza.webp", "ossobuco": "ossobuco.webp"};
+
+/* Carta (precios en pesos colombianos, de ejemplo) */
+const DISHES = [
+  {id:'carbonara', cat:'Pastas',  n:'Spaghetti alla Carbonara', it:'Spaghetti carbonara', p:42000, tone:'#e8c46a', tags:['Receta romana'], d:'Spaghetti al dente con guanciale crujiente, yema de huevo, pecorino romano y pimienta negra recién molida.'},
+  {id:'lasagna',   cat:'Pastas',  n:'Lasagna alla Bolognese',   it:'Lasagna boloñesa',     p:46000, tone:'#d0582c', tags:['Horno de leña','La favorita'], badge:'La favorita', d:'Capas de pasta fresca, ragú de res cocinado seis horas, bechamel y parmesano gratinado.'},
+  {id:'alfredo',   cat:'Pastas',  n:'Fettuccine Alfredo',       it:'Con pollo a la parrilla', p:44000, tone:'#efe0b8', tags:['Cremosa'], d:'Fettuccine en salsa de mantequilla y parmigiano reggiano, con pechuga de pollo a la parrilla.'},
+  {id:'ravioli',   cat:'Pastas',  n:'Ravioli Ricotta e Spinaci',it:'Mantequilla y salvia',  p:45000, tone:'#9fb86a', tags:['Vegetariano'], d:'Ravioli rellenos de ricotta y espinaca, salteados en mantequilla dorada con salvia y nueces.'},
+  {id:'risotto',   cat:'Risottos',n:'Risotto ai Funghi Porcini', it:'Hongos porcini',       p:52000, tone:'#b98a52', tags:['Vegetariano','Sin gluten'], d:'Arroz carnaroli cremoso con hongos porcini, vino blanco, mantequilla y lascas de parmesano.'},
+  {id:'mare',      cat:'Del mar', n:'Linguine ai Frutti di Mare',it:'Mariscos frescos',     p:62000, tone:'#e2603a', tags:['Del día'], badge:'Del día', d:'Linguine con camarones, mejillones, almejas y calamar en salsa de tomate cherry, ajo y vino blanco.'},
+  {id:'pizza',     cat:'Pizzas',  n:'Pizza Margherita',         it:'Estilo napolitano',     p:38000, tone:'#d7402e', tags:['Horno de leña','Vegetariano'], d:'Masa de fermentación larga, tomate San Marzano, mozzarella fior di latte, albahaca y aceite de oliva.'},
+  {id:'ossobuco',  cat:'Carnes',  n:'Ossobuco alla Milanese',   it:'Con risotto al azafrán', p:68000, tone:'#a8462c', tags:['Especialidad de la casa'], badge:'De la casa', d:'Jarrete de ternera braseado lentamente en vino y tomate, con gremolata y risotto al azafrán.'}
+];
+const CATS = ['Todos', ...new Set(DISHES.map(d => d.cat))];
+
+const $ = s => document.querySelector(s);
+const money = v => '$' + v.toLocaleString('es-CO');
+const byId = id => DISHES.find(d => d.id === id);
+
+/* Plato provisional dibujado (se reemplaza por la foto) */
+function plate(d){
+  if (IMG[d.id]) return `<img src="${IMG[d.id]}" alt="${d.n}" draggable="false">`;
+  const t = d.tone;
+  return `<svg viewBox="0 0 200 200" role="img" aria-label="${d.n}"><defs><radialGradient id="p${d.id}" cx="45%" cy="40%"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#d9d3c8"/></radialGradient></defs>
+    <ellipse cx="100" cy="108" rx="92" ry="78" fill="#000" opacity=".25"/>
+    <ellipse cx="100" cy="100" rx="92" ry="80" fill="url(#p${d.id})"/><ellipse cx="100" cy="100" rx="66" ry="56" fill="#efe9de"/>
+    <path d="M60 104 C62 74 94 66 112 72 C138 80 146 100 136 118 C124 138 80 140 66 124 Z" fill="${t}"/>
+    <path d="M74 100 C84 88 108 86 120 96 M70 112 C88 104 112 106 128 114" stroke="#000" stroke-opacity=".18" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <circle cx="92" cy="92" r="5" fill="#3f7a3a"/><circle cx="114" cy="104" r="4" fill="#3f7a3a"/><circle cx="102" cy="116" r="3" fill="#fff" opacity=".7"/></svg>`;
+}
+
+/* ---------- Mesa (desde el QR: ...#mesa-7) ---------- */
+const mesa = (location.hash.match(/mesa-(\d+)/) || [])[1] || '7';
+$('#tableTag').innerHTML = `Mesa <b>${mesa}</b>`;
+$('#tableSmall').textContent = `MESA ${mesa} · PLATOS FUERTES`;
+
+/* ---------- Pedido (solo en este teléfono) ---------- */
+let order = {};
+try { order = JSON.parse(sessionStorage.getItem('nl-pedido') || '{}'); } catch (e) {}
+const save = () => { try { sessionStorage.setItem('nl-pedido', JSON.stringify(order)); } catch (e) {} };
+
+/* ---------- Carrusel plato por plato ---------- */
+const slides = $('#slides');
+let cat = 'Todos', list = DISHES, idx = 0;
+
+function renderCats(){
+  $('#cats').innerHTML = CATS.map(c => `<button class="cat" data-c="${c}" aria-pressed="${c === cat}">${c}</button>`).join('');
+}
+function renderSlides(){
+  list = cat === 'Todos' ? DISHES : DISHES.filter(d => d.cat === cat);
+  slides.innerHTML = list.map((d, i) => `
+    <article class="slide" data-i="${i}" aria-label="${d.n}, ${money(d.p)}">
+      <div class="stage" style="--tone:${d.tone}">
+        <div class="glow"></div>
+        <div class="plate">${plate(d)}${d.badge ? `<span class="badge">${d.badge}</span>` : ''}</div>
+      </div>
+      <div class="info">
+        <span class="kind">${d.cat.toUpperCase()} · ${i + 1} DE ${list.length}</span>
+        <h2>${d.n}<em>${d.it}</em></h2>
+        <p>${d.d}</p>
+        <div class="tags">${d.tags.map(t => `<span>${t}</span>`).join('')}</div>
+      </div>
+    </article>`).join('');
+  slides.scrollLeft = 0; idx = 0; mark();
+}
+function mark(){
+  [...slides.children].forEach((s, i) => s.classList.toggle('on', i === idx));
+  const d = list[idx]; if (!d) return;
+  $('#price').innerHTML = `${money(d.p)}<small>${order[d.id] ? `${order[d.id]} en tu pedido` : 'Precio por plato'}</small>`;
+}
+let st = 0;
+slides.addEventListener('scroll', () => {
+  clearTimeout(st);
+  st = setTimeout(() => { const i = Math.round(slides.scrollLeft / slides.clientWidth); if (i !== idx) { idx = i; mark(); } }, 60);
+}, {passive: true});
+const go = i => { i = Math.max(0, Math.min(list.length - 1, i)); slides.children[i]?.scrollIntoView({behavior: 'smooth', inline: 'center', block: 'nearest'}); };
+$('#prev').addEventListener('click', () => go(idx - 1));
+$('#next').addEventListener('click', () => go(idx + 1));
+document.addEventListener('keydown', e => { if (e.key === 'ArrowRight') go(idx + 1); if (e.key === 'ArrowLeft') go(idx - 1); if (e.key === 'Escape') closeSheets(); });
+$('#cats').addEventListener('click', e => { const b = e.target.closest('.cat'); if (b) { cat = b.dataset.c; renderCats(); renderSlides(); } });
+
+/* ---------- Añadir al pedido ---------- */
+function updOC(){ const n = Object.values(order).reduce((a, b) => a + b, 0), el = $('#oc'); el.textContent = n; el.classList.toggle('on', n > 0); }
+let tt = 0;
+const toast = m => { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 2400); };
+$('#add').addEventListener('click', () => {
+  const d = list[idx]; order[d.id] = (order[d.id] || 0) + 1; save(); updOC(); mark();
+  const pl = slides.children[idx].querySelector('.plate');
+  pl.animate([{transform: 'scale(1)'}, {transform: 'scale(1.06)'}, {transform: 'scale(1)'}], {duration: 500, easing: 'ease-out'});
+  toast(`${d.n} añadido a tu pedido`);
+});
+
+/* ---------- Hojas: cuadrícula y pedido ---------- */
+const gridSheet = $('#gridSheet'), orderSheet = $('#orderSheet');
+function closeSheets(){ gridSheet.classList.remove('open'); orderSheet.classList.remove('open'); }
+document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', closeSheets));
+$('#viewBtn').addEventListener('click', () => {
+  $('#grid').innerHTML = DISHES.map(d => `<button class="card" data-id="${d.id}"><div class="pl">${plate(d)}</div><b>${d.n}</b><span>${money(d.p)}</span></button>`).join('');
+  gridSheet.classList.add('open');
+});
+$('#grid').addEventListener('click', e => {
+  const c = e.target.closest('.card'); if (!c) return;
+  cat = 'Todos'; renderCats(); renderSlides(); closeSheets();
+  setTimeout(() => go(DISHES.findIndex(d => d.id === c.dataset.id)), 350);
+});
+function renderOrder(){
+  const ids = Object.keys(order).filter(k => order[k] > 0 && byId(k));
+  const total = ids.reduce((a, k) => a + byId(k).p * order[k], 0);
+  $('#olist').innerHTML = ids.length ? ids.map(k => { const d = byId(k); return `
+    <div class="orow" data-id="${k}"><div class="pl">${plate(d)}</div>
+      <div><b>${d.n}</b><small>${money(d.p)} c/u</small><span class="q"><button data-q="-1" aria-label="Quitar uno">−</button><span>${order[k]}</span><button data-q="1" aria-label="Añadir uno">+</button></span></div>
+      <span style="color:var(--gold);font-weight:600">${money(d.p * order[k])}</span></div>`; }).join('')
+    : '<div class="empty"><b>Aún no has elegido</b>Desliza la carta y toca «Lo quiero».</div>';
+  $('#ofoot').innerHTML = ids.length ? `<div class="tot"><span>Total</span><span>${money(total)}</span></div><p class="note">Servicio voluntario no incluido. Muéstrale este pedido a tu mesero o avísale con el botón.</p><button class="call" id="call">Llamar al mesero · Mesa ${mesa}</button>` : '';
+}
+$('#orderBtn').addEventListener('click', () => { renderOrder(); orderSheet.classList.add('open'); });
+orderSheet.addEventListener('click', e => {
+  if (e.target.id === 'call') { toast('Demostración: aquí se avisaría al mesero de la mesa ' + mesa); return; }
+  const row = e.target.closest('.orow'), q = e.target.closest('[data-q]');
+  if (row && q) { order[row.dataset.id] = Math.max(0, (order[row.dataset.id] || 0) + +q.dataset.q); save(); renderOrder(); updOC(); mark(); }
+});
+
+/* ---------- Inicio ---------- */
+$('#go').addEventListener('click', () => $('#intro').classList.add('gone'));
+renderCats(); renderSlides(); updOC();
+}
+</script>
+</body>
+</html>
