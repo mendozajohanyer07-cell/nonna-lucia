@@ -69,6 +69,12 @@ h1,h2,h3{font-family:var(--serif);font-weight:500;margin:0;line-height:1.05}
 @keyframes float{50%{transform:translateY(-8px) rotate(2deg)}}
 .slide .plate{transform:scale(.82);opacity:.4;transition:transform 1s var(--ease),opacity 1s var(--ease)}
 .slide.on .plate{transform:none;opacity:1}
+.fmt{display:inline-flex;margin-top:12px;background:rgba(255,255,255,.06);border-radius:999px;padding:3px}
+.fmt button{height:36px;padding:0 14px;border-radius:999px;font-size:12.5px;color:var(--soft);transition:all .35s var(--ease)}
+.fmt button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:600}
+.slide.on .info > :nth-child(5){transition-delay:.24s}
+.slide.wine .plate{width:min(70vw,40vh,380px)}
+@media(min-width:820px){.slide.wine .plate{width:min(34vw,58vh,460px)}}
 .badge{position:absolute;top:8%;left:2%;background:var(--red);color:#fff;font-size:11.5px;font-weight:600;padding:6px 11px;border-radius:999px;transform:rotate(-6deg)}
 .info{padding:6px 0 10px;text-align:center}
 .info .kind{font-size:11px;letter-spacing:.18em;color:var(--gold)}
@@ -98,7 +104,7 @@ h1,h2,h3{font-family:var(--serif);font-weight:500;margin:0;line-height:1.05}
 </style>
 <main class="app" id="app" aria-label="Carta">
   <header class="top">
-    <div class="logo">Nonna Lucia<small id="tableSmall">MESA 7 · PLATOS FUERTES</small></div>
+    <div class="logo">Nonna Lucia<small id="tableSmall">MESA 7 · CARTA</small></div>
     <button class="view" id="viewBtn" aria-label="Ver todos los platos en cuadrícula"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg></button>
     <button class="view" id="orderBtn" aria-label="Ver mi pedido" style="margin-left:0;position:relative"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3Z"/><path d="M9 8h6M9 12h6"/></svg><span class="oc" id="oc"></span></button>
   </header>
@@ -181,7 +187,7 @@ h1,h2,h3{font-family:var(--serif);font-weight:500;margin:0;line-height:1.05}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 </style>
 <section class="sheet" id="gridSheet" aria-label="Todos los platos">
-  <div class="sh-head"><h3>Platos fuertes</h3><button class="close" data-close aria-label="Cerrar"><svg viewBox="0 0 16 16" stroke="currentColor" stroke-width="1.5"><path d="M3 3l10 10M13 3 3 13"/></svg></button></div>
+  <div class="sh-head"><h3>Toda la carta</h3><button class="close" data-close aria-label="Cerrar"><svg viewBox="0 0 16 16" stroke="currentColor" stroke-width="1.5"><path d="M3 3l10 10M13 3 3 13"/></svg></button></div>
   <div class="grid" id="grid"></div>
 </section>
 <section class="sheet" id="orderSheet" aria-label="Mi pedido">
@@ -206,13 +212,15 @@ h1,h2,h3{font-family:var(--serif);font-weight:500;margin:0;line-height:1.05}
 </section>
 <div class="toast" id="toast" role="status"></div>
 
+<script src="vinos.js"></script>
 <script>
 {
 /* =========================================================
    FOTOS: se llenan con las imágenes de ChatGPT.
    Mientras tanto se dibuja un plato provisional.
    ========================================================= */
-const IMG = {"carbonara": "carbonara.webp", "lasagna": "lasagna.webp", "alfredo": "alfredo.webp", "ravioli": "ravioli.webp", "risotto": "risotto.webp", "mare": "mare.webp", "pizza": "pizza.webp", "ossobuco": "ossobuco.webp"};
+const IMG = {"carbonara": "carbonara.webp", "lasagna": "lasagna.webp", "alfredo": "alfredo.webp", "ravioli": "ravioli.webp", "risotto": "risotto.webp", "mare": "mare.webp", "pizza": "pizza.webp", "ossobuco": "ossobuco.webp", "prosecco": "prosecco.webp", "pinot": "pinot.webp", "rosato": "rosato.webp", "lambrusco": "lambrusco.webp", "chianti": "chianti.webp", "montepulciano": "montepulciano.webp", "barolo": "barolo.webp", "amarone": "amarone.webp"};
+Object.assign(IMG, window.WINE_IMG||{});
 
 /* Carta (precios en pesos colombianos, de ejemplo) */
 const DISHES = [
@@ -223,13 +231,27 @@ const DISHES = [
   {id:'risotto',   cat:'Risottos',n:'Risotto ai Funghi Porcini', it:'Hongos porcini',       p:52000, tone:'#b98a52', tags:['Vegetariano','Sin gluten'], d:'Arroz carnaroli cremoso con hongos porcini, vino blanco, mantequilla y lascas de parmesano.'},
   {id:'mare',      cat:'Del mar', n:'Linguine ai Frutti di Mare',it:'Mariscos frescos',     p:62000, tone:'#e2603a', tags:['Del día'], badge:'Del día', d:'Linguine con camarones, mejillones, almejas y calamar en salsa de tomate cherry, ajo y vino blanco.'},
   {id:'pizza',     cat:'Pizzas',  n:'Pizza Margherita',         it:'Estilo napolitano',     p:38000, tone:'#d7402e', tags:['Horno de leña','Vegetariano'], d:'Masa de fermentación larga, tomate San Marzano, mozzarella fior di latte, albahaca y aceite de oliva.'},
-  {id:'ossobuco',  cat:'Carnes',  n:'Ossobuco alla Milanese',   it:'Con risotto al azafrán', p:68000, tone:'#a8462c', tags:['Especialidad de la casa'], badge:'De la casa', d:'Jarrete de ternera braseado lentamente en vino y tomate, con gremolata y risotto al azafrán.'}
+  {id:'ossobuco',  cat:'Carnes',  n:'Ossobuco alla Milanese',   it:'Con risotto al azafrán', p:68000, tone:'#a8462c', tags:['Especialidad de la casa'], badge:'De la casa', d:'Jarrete de ternera braseado lentamente en vino y tomate, con gremolata y risotto al azafrán.'},
+  /* Vinos: p = copa, pb = botella */
+  {id:'prosecco',      cat:'Vinos', wine:true, n:'Prosecco',          it:'Véneto · Espumoso',      p:22000, pb:120000, tone:'#e9cf7a', tags:['Ideal con Carbonara'], d:'Burbuja fina y fresca, con notas de manzana verde, pera y flores blancas.'},
+  {id:'pinot',         cat:'Vinos', wine:true, n:'Pinot Grigio',      it:'Friuli · Blanco',        p:20000, pb:110000, tone:'#eadf9a', tags:['Ideal con Frutti di Mare'], d:'Blanco seco y ligero, cítrico y mineral, muy refrescante.'},
+  {id:'rosato',        cat:'Vinos', wine:true, n:'Rosato',            it:'Puglia · Rosado',        p:20000, pb:110000, tone:'#e58f6f', tags:['Ideal con Pizza Margherita'], d:'Rosado fresco con fresas, cereza y un final delicado.'},
+  {id:'lambrusco',     cat:'Vinos', wine:true, n:'Lambrusco',         it:'Emilia-Romaña · Tinto espumoso', p:21000, pb:115000, tone:'#c2243c', tags:['Ideal con Lasagna'], d:'Tinto espumoso, frutal y vivaz. Se sirve frío.'},
+  {id:'chianti',       cat:'Vinos', wine:true, n:'Chianti Classico',  it:'Toscana · Tinto',        p:26000, pb:145000, tone:'#b3202c', tags:['Ideal con Lasagna'], badge:'El más pedido', d:'Cereza, violeta y especias suaves, con taninos firmes y elegantes.'},
+  {id:'montepulciano', cat:'Vinos', wine:true, n:"Montepulciano d'Abruzzo", it:'Abruzzo · Tinto', p:24000, pb:130000, tone:'#8e1a28', tags:['Ideal con Ravioli'], d:'Tinto jugoso con ciruela, mora y un toque de pimienta.'},
+  {id:'barolo',        cat:'Vinos', wine:true, n:'Barolo',            it:'Piamonte · Tinto',       p:38000, pb:260000, tone:'#8a2b1e', tags:['Ideal con Risotto ai Funghi'], badge:'Premium', d:'El rey de los vinos italianos: rosa, frutos rojos y un final largo.'},
+  {id:'amarone',       cat:'Vinos', wine:true, n:'Amarone della Valpolicella', it:'Véneto · Tinto reserva', p:42000, pb:290000, tone:'#4a0f1e', tags:['Ideal con Ossobuco'], badge:'Reserva', d:'Pasas, chocolate y especias; intenso y aterciopelado.'}
 ];
+/* Formato elegido por vino (copa o botella) y artículos del pedido ("id" o "id@b" para botella) */
+const fmt = {};
+const itemOf = k => { const [id, f] = k.split('@'), d = byId(id); if (!d) return null;
+  return {d, n: d.wine ? `${d.n} · ${f === 'b' ? 'Botella' : 'Copa'}` : d.n, p: f === 'b' ? d.pb : d.p}; };
 const CATS = ['Todos', ...new Set(DISHES.map(d => d.cat))];
 
 const $ = s => document.querySelector(s);
 const money = v => '$' + v.toLocaleString('es-CO');
 const byId = id => DISHES.find(d => d.id === id);
+const keyOf = d => d.wine && fmt[d.id] === 'b' ? d.id + '@b' : d.id;
 
 /* Plato provisional dibujado (se reemplaza por la foto) */
 function plate(d){
@@ -246,7 +268,7 @@ function plate(d){
 /* ---------- Mesa (desde el QR: ...#mesa-7) ---------- */
 const mesa = (location.hash.match(/mesa-(\d+)/) || [])[1] || '7';
 $('#tableTag').innerHTML = `Mesa <b>${mesa}</b>`;
-$('#tableSmall').textContent = `MESA ${mesa} · PLATOS FUERTES`;
+$('#tableSmall').textContent = `MESA ${mesa} · CARTA`;
 
 /* ---------- Pedido (solo en este teléfono) ---------- */
 let order = {};
@@ -263,7 +285,7 @@ function renderCats(){
 function renderSlides(){
   list = cat === 'Todos' ? DISHES : DISHES.filter(d => d.cat === cat);
   slides.innerHTML = list.map((d, i) => `
-    <article class="slide" data-i="${i}" aria-label="${d.n}, ${money(d.p)}">
+    <article class="slide${d.wine ? ' wine' : ''}" data-i="${i}" aria-label="${d.n}, ${money(d.p)}">
       <div class="stage" style="--tone:${d.tone}">
         <div class="glow"></div>
         <div class="plate">${plate(d)}${d.badge ? `<span class="badge">${d.badge}</span>` : ''}</div>
@@ -273,6 +295,7 @@ function renderSlides(){
         <h2>${d.n}<em>${d.it}</em></h2>
         <p>${d.d}</p>
         <div class="tags">${d.tags.map(t => `<span>${t}</span>`).join('')}</div>
+        ${d.wine ? `<div class="fmt" data-id="${d.id}"><button data-f="c" aria-pressed="${fmt[d.id] !== 'b'}">Copa · ${money(d.p)}</button><button data-f="b" aria-pressed="${fmt[d.id] === 'b'}">Botella · ${money(d.pb)}</button></div>` : ''}
       </div>
     </article>`).join('');
   slides.scrollLeft = 0; idx = 0; mark();
@@ -280,7 +303,8 @@ function renderSlides(){
 function mark(){
   [...slides.children].forEach((s, i) => s.classList.toggle('on', i === idx));
   const d = list[idx]; if (!d) return;
-  $('#price').innerHTML = `${money(d.p)}<small>${order[d.id] ? `${order[d.id]} en tu pedido` : 'Precio por plato'}</small>`;
+  const k = keyOf(d), it = itemOf(k);
+  $('#price').innerHTML = `${money(it.p)}<small>${order[k] ? `${order[k]} en tu pedido` : d.wine ? (fmt[d.id] === 'b' ? 'Precio por botella' : 'Precio por copa') : 'Precio por plato'}</small>`;
 }
 let st = 0;
 slides.addEventListener('scroll', () => {
@@ -291,6 +315,12 @@ const go = i => { i = Math.max(0, Math.min(list.length - 1, i)); slides.children
 $('#prev').addEventListener('click', () => go(idx - 1));
 $('#next').addEventListener('click', () => go(idx + 1));
 document.addEventListener('keydown', e => { if (e.key === 'ArrowRight') go(idx + 1); if (e.key === 'ArrowLeft') go(idx - 1); if (e.key === 'Escape') closeSheets(); });
+slides.addEventListener('click', e => {
+  const b = e.target.closest('.fmt button'); if (!b) return;
+  const id = b.parentElement.dataset.id; fmt[id] = b.dataset.f;
+  b.parentElement.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
+  mark();
+});
 $('#cats').addEventListener('click', e => { const b = e.target.closest('.cat'); if (b) { cat = b.dataset.c; renderCats(); renderSlides(); } });
 
 /* ---------- Añadir al pedido ---------- */
@@ -298,10 +328,10 @@ function updOC(){ const n = Object.values(order).reduce((a, b) => a + b, 0), el 
 let tt = 0;
 const toast = m => { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 2400); };
 $('#add').addEventListener('click', () => {
-  const d = list[idx]; order[d.id] = (order[d.id] || 0) + 1; save(); updOC(); mark();
+  const d = list[idx], k = keyOf(d); order[k] = (order[k] || 0) + 1; save(); updOC(); mark();
   const pl = slides.children[idx].querySelector('.plate');
   pl.animate([{transform: 'scale(1)'}, {transform: 'scale(1.06)'}, {transform: 'scale(1)'}], {duration: 500, easing: 'ease-out'});
-  toast(`${d.n} añadido a tu pedido`);
+  toast(`${itemOf(k).n} añadido a tu pedido`);
 });
 
 /* ---------- Hojas: cuadrícula y pedido ---------- */
@@ -309,7 +339,7 @@ const gridSheet = $('#gridSheet'), orderSheet = $('#orderSheet');
 function closeSheets(){ gridSheet.classList.remove('open'); orderSheet.classList.remove('open'); }
 document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', closeSheets));
 $('#viewBtn').addEventListener('click', () => {
-  $('#grid').innerHTML = DISHES.map(d => `<button class="card" data-id="${d.id}"><div class="pl">${plate(d)}</div><b>${d.n}</b><span>${money(d.p)}</span></button>`).join('');
+  $('#grid').innerHTML = DISHES.map(d => `<button class="card" data-id="${d.id}"><div class="pl">${plate(d)}</div><b>${d.n}</b><span>${d.wine ? 'Copa ' : ''}${money(d.p)}</span></button>`).join('');
   gridSheet.classList.add('open');
 });
 $('#grid').addEventListener('click', e => {
@@ -318,12 +348,12 @@ $('#grid').addEventListener('click', e => {
   setTimeout(() => go(DISHES.findIndex(d => d.id === c.dataset.id)), 350);
 });
 function renderOrder(){
-  const ids = Object.keys(order).filter(k => order[k] > 0 && byId(k));
-  const total = ids.reduce((a, k) => a + byId(k).p * order[k], 0);
-  $('#olist').innerHTML = ids.length ? ids.map(k => { const d = byId(k); return `
+  const ids = Object.keys(order).filter(k => order[k] > 0 && itemOf(k));
+  const total = ids.reduce((a, k) => a + itemOf(k).p * order[k], 0);
+  $('#olist').innerHTML = ids.length ? ids.map(k => { const it = itemOf(k), d = it.d; return `
     <div class="orow" data-id="${k}"><div class="pl">${plate(d)}</div>
-      <div><b>${d.n}</b><small>${money(d.p)} c/u</small><span class="q"><button data-q="-1" aria-label="Quitar uno">−</button><span>${order[k]}</span><button data-q="1" aria-label="Añadir uno">+</button></span></div>
-      <span style="color:var(--gold);font-weight:600">${money(d.p * order[k])}</span></div>`; }).join('')
+      <div><b>${it.n}</b><small>${money(it.p)} c/u</small><span class="q"><button data-q="-1" aria-label="Quitar uno">−</button><span>${order[k]}</span><button data-q="1" aria-label="Añadir uno">+</button></span></div>
+      <span style="color:var(--gold);font-weight:600">${money(it.p * order[k])}</span></div>`; }).join('')
     : '<div class="empty"><b>Aún no has elegido</b>Desliza la carta y toca «Lo quiero».</div>';
   $('#ofoot').innerHTML = ids.length ? `<div class="tot"><span>Total</span><span>${money(total)}</span></div><p class="note">Servicio voluntario no incluido. Muéstrale este pedido a tu mesero o avísale con el botón.</p><button class="call" id="send">Enviar orden · Mesa ${mesa}</button><button class="call alt" id="call">Llamar al mesero</button>` : '';
 }
@@ -337,12 +367,12 @@ orderSheet.addEventListener('click', e => {
 
 /* ---------- Enviar orden ---------- */
 function sendOrder(){
-  const ids = Object.keys(order).filter(k => order[k] > 0 && byId(k)); if (!ids.length) return;
-  const total = ids.reduce((a, k) => a + byId(k).p * order[k], 0);
+  const ids = Object.keys(order).filter(k => order[k] > 0 && itemOf(k)); if (!ids.length) return;
+  const total = ids.reduce((a, k) => a + itemOf(k).p * order[k], 0);
   const num = 100 + Math.floor(Math.random() * 900);
   const hora = new Date().toLocaleTimeString('es-CO', {hour: 'numeric', minute: '2-digit'});
   $('#ticket').innerHTML = `<div class="meta"><span>Orden <b>#${num}</b></span><span>Mesa <b>${mesa}</b> · ${hora}</span></div>
-    <ul>${ids.map(k => `<li><span>${order[k]} × ${byId(k).n}</span><span>${money(byId(k).p * order[k])}</span></li>`).join('')}</ul>
+    <ul>${ids.map(k => `<li><span>${order[k]} × ${itemOf(k).n}</span><span>${money(itemOf(k).p * order[k])}</span></li>`).join('')}</ul>
     <div class="tt"><span>Total</span><span>${money(total)}</span></div>`;
   $('#stCook').className = 'now'; $('#stReady').className = '';
   $('#eta').innerHTML = 'Tiempo estimado: <b>20–25 min</b>';
